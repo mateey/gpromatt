@@ -285,6 +285,8 @@ tr.is-r01 td { background: rgba(88,166,255,0.025); }
 .stat-val.down { color: var(--red); }
 .stat-val.nc   { color: var(--muted); }
 .stat-val.ov   { color: var(--yellow); font-weight: 600; }
+.tr-inc{font-size:9px;font-weight:600;white-space:nowrap}.tr-inc.g{color:var(--green)}.tr-inc.b{color:var(--red)}
+.stat-cell{min-width:58px}
 .stat-input { width: 54px; background: var(--surface); border: 1px solid var(--accent); border-radius: 4px; color: #fff; font-family: var(--mono); font-size: 11px; padding: 2px 4px; outline: none; position: absolute; top: 0; left: 0; z-index: 20; }
 
 .oa-cell { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent); }
@@ -369,6 +371,15 @@ tr.eos-row:hover td { background: rgba(163,113,247,0.1); }
 .simlist td{padding:3px 10px;text-align:right;border-bottom:1px solid var(--border)}
 .simlist td.n,.simlist th.n{text-align:left}.simlist td.n a{color:var(--accent);cursor:pointer;text-decoration:none}
 .simlist td .x{color:var(--muted);cursor:pointer}.simlist td .x:hover{color:var(--red)}
+
+.sh-tog{background:none;border:none;color:var(--accent);font-size:14px;cursor:pointer;padding:4px 10px;line-height:1}
+.sh-sum{font:11px var(--mono);color:var(--muted);padding:0 12px;white-space:nowrap}.sh-sum b{color:var(--text)}.sh-sum .g,.qlt .g{color:var(--green)}.sh-sum .b,.qlt .b{color:var(--red)}
+body.light .sh-sum{color:rgba(255,255,255,.6)}body.light .sh-sum b{color:#fff}
+#ql{padding:8px 16px;border-bottom:1px solid var(--border2);background:var(--surface)}
+.ql-top{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.qlm{border:1px solid var(--border2);background:none;color:var(--muted);border-radius:5px;padding:3px 10px;font:600 11px Inter,sans-serif;cursor:pointer}.qlm.on{color:var(--accent);border-color:var(--accent)}
+#ql-btn.on{color:var(--accent);border-color:var(--accent)}
+.qlt{width:auto;min-width:0;border-collapse:collapse;font:11px var(--mono)}.qlt th{color:var(--muted);font-size:10px;padding:3px 10px;text-align:right;border-bottom:1px solid var(--border2);position:static}.qlt td{padding:3px 10px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}.qlt .n{text-align:left}.qs{font-size:9px;color:var(--muted)}
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -384,6 +395,9 @@ tr.eos-row:hover td { background: rgba(163,113,247,0.1); }
     &lt;span class=&quot;legend-toggle&quot; onclick=&quot;toggleLegend()&quot;&gt;📖 Legend&lt;/span&gt;
     &lt;button class=&quot;btn btn-outline&quot; id=&quot;theme-btn&quot; onclick=&quot;toggleTheme()&quot; style=&quot;font-size:11px&quot;&gt;☀ Light&lt;/button&gt;
     &lt;button class=&quot;btn btn-outline&quot; id=&quot;emoji-btn&quot; onclick=&quot;toggleEmoji()&quot; style=&quot;font-size:11px&quot;&gt;🏋️ Icons&lt;/button&gt;
+    &lt;button class=&quot;btn btn-outline&quot; id=&quot;ql-btn&quot; onclick=&quot;toggleQL()&quot; style=&quot;font-size:11px&quot; title=&quot;Driver at R01 of each season or after +17/+34/+51/+68 races&quot;&gt;📍 Quick look&lt;/button&gt;
+    &lt;button class=&quot;btn btn-outline&quot; onclick=&quot;collapseAll(true)&quot; style=&quot;font-size:11px&quot; title=&quot;Collapse all seasons to bars&quot;&gt;⇕ Collapse&lt;/button&gt;
+    &lt;button class=&quot;btn btn-outline&quot; onclick=&quot;collapseAll(false)&quot; style=&quot;font-size:11px&quot; title=&quot;Expand all seasons&quot;&gt;⇔ Expand&lt;/button&gt;
     &lt;button class=&quot;btn btn-outline&quot; onclick=&quot;recalc()&quot; title=&quot;Re-roll all random training values&quot; style=&quot;font-size:11px&quot;&gt;🎲 Re-roll&lt;/button&gt;
     &lt;button class=&quot;btn btn-outline&quot; onclick=&quot;resetAll()&quot;&gt;✕ Reset All&lt;/button&gt;
     &lt;button class=&quot;btn btn-green&quot; onclick=&quot;addSeason()&quot;&gt;+ Add Season&lt;/button&gt;
@@ -402,6 +416,7 @@ tr.eos-row:hover td { background: rgba(163,113,247,0.1); }
 &lt;/div&gt;
 &lt;div id=&quot;histbox&quot;&gt;&lt;/div&gt;
 &lt;div class=&quot;simlist&quot; id=&quot;simlist&quot; style=&quot;display:none&quot;&gt;&lt;/div&gt;
+&lt;div id=&quot;ql&quot; style=&quot;display:none&quot;&gt;&lt;/div&gt;
 
 &lt;!-- LEGEND --&gt;
 &lt;div class=&quot;legend-panel&quot; id=&quot;legend&quot;&gt;
@@ -537,6 +552,7 @@ const RPB = 17; // races per season
 const STATS = [&#x27;CONC&#x27;,&#x27;TAL&#x27;,&#x27;AGR&#x27;,&#x27;EXP&#x27;,&#x27;TI&#x27;,&#x27;STA&#x27;,&#x27;CHA&#x27;,&#x27;MOT&#x27;,&#x27;KG&#x27;];
 
 // Color logic per stat: true = up is good (green), false = up is bad (red), null = neutral
+const BRACKET_STATS = [&#x27;CONC&#x27;,&#x27;AGR&#x27;,&#x27;STA&#x27;,&#x27;MOT&#x27;,&#x27;KG&#x27;]; // training increment shown as [+x]; not EXP / TI / CHA
 const STAT_UP_GOOD = { CONC:true, TAL:true, AGR:true, EXP:true, TI:true, STA:true, CHA:true, MOT:true, KG:false };
 
 function agrFromPos(pos, exp) {
@@ -747,6 +763,11 @@ function eosReset(s, ageNext) {
 
 // ── STATE ──
 let rows = [];
+let collapsed = {};
+try { collapsed = JSON.parse(localStorage.getItem(&#x27;gproPlanCollapsed&#x27;) || &#x27;{}&#x27;); } catch (e) {}
+function saveCollapsed() { try { localStorage.setItem(&#x27;gproPlanCollapsed&#x27;, JSON.stringify(collapsed)); } catch (e) {} }
+function toggleSeason(sn) { collapsed[sn] = !collapsed[sn]; saveCollapsed(); renderTable(); }
+function collapseAll(v) { [...new Set(rows.map(r =&gt; r.season))].forEach(sn =&gt; collapsed[sn] = v); saveCollapsed(); renderTable(); }
 let seasonNames = {};
 let seasonAge = {}; // age at start of each season
 let eosData = {}; // end-of-season deltas, keyed by season number
@@ -858,12 +879,15 @@ function recalc() {
 
     const age = seasonAge[row.season] || 27;
     const fx = applyTrainingFX(row.training, s, age);
+    const pre = { CONC:s.CONC, AGR:s.AGR, STA:s.STA, MOT:s.MOT, KG:s.KG };
     s.CONC = Math.max(0, Math.min(250, s.CONC + fx.CONC));
     s.AGR  = Math.max(0, s.AGR  + fx.AGR);
     s.STA  = Math.max(0, Math.min(250, s.STA  + fx.STA));
     s.CHA  = Math.max(0, Math.min(250, s.CHA  + fx.CHA + CHA_PER_RACE));
     s.MOT  = Math.max(0, Math.min(250, s.MOT + fx.MOT));
     s.KG   = Math.max(0, s.KG  + fx.KG);
+    // effective training change (after caps), shown as [+x] in the table
+    row.fxEff = { CONC:s.CONC-pre.CONC, AGR:s.AGR-pre.AGR, STA:s.STA-pre.STA, MOT:s.MOT-pre.MOT, KG:s.KG-pre.KG };
     // Technical gives +1 EXP bonus on top of race EXP
     if (fx.EXP_BONUS) s.EXP = Math.min(300, s.EXP + fx.EXP_BONUS);
 
@@ -883,6 +907,7 @@ function recalc() {
     // Apply hard overrides (post-race real values entered manually)
     STATS.forEach(k =&gt; { if (locked[k] !== undefined) s[k] = locked[k]; });
 
+    row.fx     = fx;
     row.after  = {...s};
     row.oa     = calcOA(s, true);
     row.boa    = calcOA(s, false);
@@ -908,6 +933,64 @@ function recalc() {
   updateTopBar();
 }
 
+// ── COLLAPSED SEASON SUMMARY ──
+function seasonSummary(sn) {
+  const sr = rows.filter(r =&gt; r.season === sn &amp;&amp; !r.hidden);
+  if (!sr.length) return &#x27;&#x27;;
+  const a = sr[0], b = sr[sr.length - 1];
+  const d = b.oa - a.oa;
+  return `&lt;div class=&quot;sh-sum&quot;&gt;R${String(a.race).padStart(2,&#x27;0&#x27;)} OA &lt;b&gt;${a.oa.toFixed(2)}&lt;/b&gt; → R${String(b.race).padStart(2,&#x27;0&#x27;)} OA &lt;b&gt;${b.oa.toFixed(2)}&lt;/b&gt; &lt;span class=&quot;${d&gt;=0?&#x27;g&#x27;:&#x27;b&#x27;}&quot;&gt;[${d&gt;=0?&#x27;+&#x27;:&#x27;&#x27;}${d.toFixed(2)}]&lt;/span&gt; · CONC ${b.after.CONC.toFixed(0)} · AGR ${b.after.AGR.toFixed(0)} · TI ${b.after.TI.toFixed(0)} · STA ${b.after.STA.toFixed(0)} · MOT ${b.after.MOT.toFixed(0)}&lt;/div&gt;`;
+}
+
+// ── QUICK LOOK: driver at R01 of each season / after +17, +34, +51, +68 races ──
+let qlOpen = false, qlMode = &#x27;r01&#x27;;
+function toggleQL() { qlOpen = !qlOpen; renderQL(); }
+function setQL(m) { qlMode = m; renderQL(); }
+function renderQL() {
+  const el = document.getElementById(&#x27;ql&#x27;);
+  document.getElementById(&#x27;ql-btn&#x27;).classList.toggle(&#x27;on&#x27;, qlOpen);
+  if (!qlOpen) { el.style.display = &#x27;none&#x27;; return; }
+  el.style.display = &#x27;block&#x27;;
+  const f = Math.max(0, rows.findIndex(r =&gt; !r.hidden));
+  let pts = [];
+  if (qlMode === &#x27;r01&#x27;) {
+    rows.forEach(r =&gt; { if (!r.hidden &amp;&amp; r.race === 1) pts.push({ lab: (seasonNames[r.season] || &#x27;Season &#x27; + r.season) + &#x27; · R01&#x27;, row: r }); });
+    if (!pts.length || pts[0].row !== rows[f]) pts.unshift({ lab: &#x27;Start · R&#x27; + String(rows[f].race).padStart(2,&#x27;0&#x27;), row: rows[f] });
+  } else {
+    [0, 17, 34, 51, 68].forEach(n =&gt; {
+      const r = rows[f + n];
+      pts.push({ lab: n === 0 ? &#x27;Start&#x27; : &#x27;+&#x27; + n + &#x27; races&#x27;, sub: r ? &#x27;S&#x27; + r.season + &#x27; R&#x27; + String(r.race).padStart(2,&#x27;0&#x27;) : &#x27;add a season&#x27;, row: r || null });
+    });
+  }
+  const base = pts[0] &amp;&amp; pts[0].row ? pts[0].row : null;
+  const cols = [&#x27;oa&#x27;,&#x27;boa&#x27;].concat(STATS);
+  const head = &#x27;&lt;th class=&quot;n&quot;&gt;Point&lt;/th&gt;&lt;th&gt;Age&lt;/th&gt;&lt;th&gt;OA&lt;/th&gt;&lt;th&gt;bOA&lt;/th&gt;&#x27; + STATS.map(k =&gt; &#x27;&lt;th&gt;&#x27; + k + &#x27;&lt;/th&gt;&#x27;).join(&#x27;&#x27;);
+  const body = pts.map((p, idx) =&gt; {
+    if (!p.row) return `&lt;tr&gt;&lt;td class=&quot;n&quot;&gt;${p.lab}&lt;div class=&quot;qs&quot;&gt;${p.sub||&#x27;&#x27;}&lt;/div&gt;&lt;/td&gt;&lt;td colspan=&quot;${STATS.length+3}&quot; style=&quot;color:var(--border2)&quot;&gt;— not in plan yet (use + Add Season)&lt;/td&gt;&lt;/tr&gt;`;
+    const r = p.row, a = r.after;
+    const cell = (v, bv, k, dec) =&gt; {
+      let d = &#x27;&#x27;;
+      if (base &amp;&amp; idx &gt; 0 &amp;&amp; bv !== undefined) {
+        const x = v - bv;
+        if (Math.abs(x) &gt;= 0.05) {
+          const good = (k === &#x27;KG&#x27;) ? x &lt; 0 : x &gt; 0;
+          d = ` &lt;span class=&quot;${good?&#x27;g&#x27;:&#x27;b&#x27;}&quot;&gt;[${x&gt;0?&#x27;+&#x27;:&#x27;&#x27;}${x.toFixed(dec)}]&lt;/span&gt;`;
+        }
+      }
+      return v.toFixed(dec) + d;
+    };
+    const ba = base ? base.after : {};
+    return `&lt;tr&gt;&lt;td class=&quot;n&quot;&gt;${p.lab}${p.sub?`&lt;div class=&quot;qs&quot;&gt;${p.sub}&lt;/div&gt;`:&#x27;&#x27;}&lt;/td&gt;&lt;td&gt;${seasonAge[r.season]||&#x27;&#x27;}&lt;/td&gt;
+      &lt;td&gt;&lt;b&gt;${cell(r.oa, base&amp;&amp;base.oa, &#x27;OA&#x27;, 2)}&lt;/b&gt;&lt;/td&gt;&lt;td&gt;${cell(r.boa, base&amp;&amp;base.boa, &#x27;bOA&#x27;, 2)}&lt;/td&gt;` +
+      STATS.map(k =&gt; `&lt;td&gt;${cell(a[k]||0, base&amp;&amp;ba[k], k, (k===&#x27;EXP&#x27;||k===&#x27;TI&#x27;||k===&#x27;STA&#x27;||k===&#x27;CHA&#x27;)?1:0)}&lt;/td&gt;`).join(&#x27;&#x27;) + &#x27;&lt;/tr&gt;&#x27;;
+  }).join(&#x27;&#x27;);
+  el.innerHTML = `&lt;div class=&quot;ql-top&quot;&gt;&lt;b&gt;📍 Quick look&lt;/b&gt;
+    &lt;button class=&quot;qlm ${qlMode===&#x27;r01&#x27;?&#x27;on&#x27;:&#x27;&#x27;}&quot; onclick=&quot;setQL(&#x27;r01&#x27;)&quot;&gt;R01 of each season&lt;/button&gt;
+    &lt;button class=&quot;qlm ${qlMode===&#x27;n&#x27;?&#x27;on&#x27;:&#x27;&#x27;}&quot; onclick=&quot;setQL(&#x27;n&#x27;)&quot;&gt;After +17 / +34 / +51 / +68 races&lt;/button&gt;
+    &lt;span style=&quot;color:var(--muted);font-size:10px&quot;&gt;[brackets] = change vs start&lt;/span&gt;&lt;/div&gt;
+    &lt;table class=&quot;qlt&quot;&gt;&lt;tr&gt;${head}&lt;/tr&gt;${body}&lt;/table&gt;`;
+}
+
 // ── RENDER ──
 function renderTable() {
   const tbody = document.getElementById(&#x27;plan-body&#x27;);
@@ -924,7 +1007,7 @@ function renderTable() {
     const isR01 = row.race === 1 || i === f0;
 
     // EOS row before new season header (except first season)
-    if (row.season !== curSeason &amp;&amp; curSeason &gt; 0 &amp;&amp; eosData[curSeason]) {
+    if (row.season !== curSeason &amp;&amp; curSeason &gt; 0 &amp;&amp; eosData[curSeason] &amp;&amp; !collapsed[curSeason]) {
       const eos = eosData[curSeason];
       const d = eos.delta;
       const b = eos.before;
@@ -970,6 +1053,7 @@ function renderTable() {
       html += `&lt;tr class=&quot;s-head&quot;&gt;
         &lt;td colspan=&quot;19&quot;&gt;
           &lt;div class=&quot;s-head-inner&quot;&gt;
+            &lt;button class=&quot;sh-tog&quot; onclick=&quot;toggleSeason(${sn})&quot; title=&quot;${collapsed[sn]?&#x27;Expand&#x27;:&#x27;Collapse&#x27;} season&quot;&gt;${collapsed[sn]?&#x27;▸&#x27;:&#x27;▾&#x27;}&lt;/button&gt;
             &lt;input class=&quot;s-head-name&quot; type=&quot;text&quot; value=&quot;${name}&quot;
               onchange=&quot;renameSeason(${sn},this.value)&quot;
               onblur=&quot;renameSeason(${sn},this.value)&quot;
@@ -998,11 +1082,13 @@ function renderTable() {
                 &lt;div class=&quot;mini-box&quot;&gt;&lt;/div&gt; Test all
               &lt;/button&gt;
             &lt;/div&gt;
+            ${collapsed[sn] ? seasonSummary(sn) : &#x27;&#x27;}
           &lt;/div&gt;
         &lt;/td&gt;
       &lt;/tr&gt;`;
     }
 
+    if (collapsed[row.season]) { prevAfter = {...row.after}; return; }
     const a = row.after;
     const hasOv = STATS.some(k =&gt; row.overrides[k] !== undefined);
 
@@ -1020,8 +1106,13 @@ function renderTable() {
       }
       if (isOv) cls = &#x27;ov&#x27;;
       const dec = (k===&#x27;EXP&#x27;||k===&#x27;TI&#x27;||k===&#x27;STA&#x27;||k===&#x27;CHA&#x27;) ? 1 : 0;
+      let br = &#x27;&#x27;;
+      if (!isOv &amp;&amp; row.fxEff &amp;&amp; BRACKET_STATS.includes(k) &amp;&amp; Math.abs(row.fxEff[k]) &gt; 0.004) {
+        const t = Math.round(row.fxEff[k] * 10) / 10, good = STAT_UP_GOOD[k] ? t &gt; 0 : t &lt; 0;
+        br = ` &lt;span class=&quot;tr-inc ${good?&#x27;g&#x27;:&#x27;b&#x27;}&quot;&gt;[${t&gt;0?&#x27;+&#x27;:&#x27;&#x27;}${t}]&lt;/span&gt;`;
+      }
       return `&lt;td class=&quot;stat-cell&quot; onclick=&quot;startEdit(${i},&#x27;${k}&#x27;,this)&quot;&gt;
-        &lt;span class=&quot;stat-val ${cls}&quot;&gt;${(v||0).toFixed(dec)}&lt;/span&gt;
+        &lt;span class=&quot;stat-val ${cls}&quot;&gt;${(v||0).toFixed(dec)}${br}&lt;/span&gt;
       &lt;/td&gt;`;
     }).join(&#x27;&#x27;);
 
@@ -1081,6 +1172,7 @@ function renderTable() {
 
   html += `&lt;tr class=&quot;add-row&quot;&gt;&lt;td colspan=&quot;19&quot;&gt;&lt;button class=&quot;btn btn-green&quot; onclick=&quot;addSeason()&quot; style=&quot;width:auto;padding:4px 14px&quot;&gt;+ Add Season&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;`;
   tbody.innerHTML = html;
+  renderQL();
 }
 
 function updateTopBar() {
@@ -2604,6 +2696,16 @@ table{border-collapse:collapse;font-size:11.5px}
 th{background:#161b22;color:#8b949e;font:600 10px &#x27;Inter&#x27;,sans-serif;letter-spacing:1px;text-transform:uppercase;border:0;border-bottom:2px solid #30363d;padding:7px}
 td{border:0;border-bottom:1px solid rgba(33,38,45,.9)}
 tr:hover td{background:rgba(88,166,255,.03)}
+
+.card{position:relative}
+.main&gt;.card&gt;h2{padding-left:24px;padding-right:34px}
+button.fold{position:absolute;top:8px;left:7px;background:none;border:0;color:var(--m);font-size:13px;line-height:1;padding:2px 5px;cursor:pointer;border-radius:4px}
+button.fold:hover{color:var(--t);background:var(--s2,#21262d)}
+.card.folded&gt;*:not(h2):not(.fold):not(.cpb){display:none!important}
+.card.folded&gt;h2{margin-bottom:0}
+button.cpb{position:absolute;top:6px;right:8px;background:none;border:1px solid var(--b2,#30363d);color:var(--m);font-size:11px;line-height:1;padding:3px 7px;border-radius:5px;cursor:pointer}
+button.cpb:hover{color:var(--t);border-color:var(--m)}
+tr.best td:first-child .badge{margin-left:6px}
 &lt;/style&gt;&lt;/head&gt;&lt;body&gt;
 &lt;div class=&quot;top&quot;&gt;&lt;h1 data-t=&quot;🏁 Centrum wyścigu&quot;&gt;🏁 Centrum wyścigu&lt;/h1&gt;&lt;button id=&quot;apiL&quot; type=&quot;button&quot; data-t=&quot;Wczytaj z API&quot;&gt;Wczytaj z API&lt;/button&gt;&lt;button id=&quot;apiLr&quot; type=&quot;button&quot; class=&quot;gh&quot; title=&quot;Pobierz ponownie (zużywa zapytania)&quot;&gt;↻&lt;/button&gt;&lt;span class=&quot;st&quot; id=&quot;apiS&quot;&gt;&lt;/span&gt;&lt;span class=&quot;m&quot; style=&quot;margin-left:auto;font-size:11px&quot;&gt;▭ pole z ramką = edytowalne &amp;nbsp;·&amp;nbsp; &lt;span class=&quot;api&quot;&gt;API&lt;/span&gt; = z API&lt;/span&gt;&lt;/div&gt;
 
@@ -2638,31 +2740,31 @@ tr:hover td{background:rgba(88,166,255,.03)}
   &lt;div id=&quot;cmp&quot;&gt;&lt;/div&gt;&lt;div class=&quot;kv&quot; id=&quot;cmpn&quot;&gt;&lt;/div&gt;
 &lt;/div&gt;
 
- &lt;div class=&quot;card sc&quot;&gt;&lt;h2&gt;&lt;span&gt;Wykres strategii – skumulowana strata względem najlepszej&lt;/span&gt;&lt;/h2&gt;
-  &lt;div class=&quot;hint&quot; style=&quot;margin-top:0&quot;&gt;Bez deklarowania czasów: liczone z modelu (pity, masa paliwa, TCD, wobble, blokowanie). Krzywa rośnie, gdy strategia traci do najlepszej (pit, ciężki bak, wolniejsza mieszanka, wobble), a opada, gdy odrabia. Strategie, które mają być na wykresie, zaznaczasz polami poniżej.&lt;/div&gt;
-  &lt;div id=&quot;st_sel&quot; class=&quot;chips&quot; style=&quot;margin-top:8px&quot;&gt;&lt;/div&gt;
-  &lt;div id=&quot;st_chart&quot; style=&quot;margin-top:8px&quot;&gt;&lt;/div&gt;
-  &lt;div style=&quot;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0&quot;&gt;&lt;button class=&quot;gh sm&quot; type=&quot;button&quot; id=&quot;st_cp&quot;&gt;📋 Kopiuj obraz: strategie&lt;/button&gt;&lt;span class=&quot;m&quot; id=&quot;st_cps&quot; style=&quot;font-size:11px&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
-
  &lt;div class=&quot;card sc&quot;&gt;&lt;h2&gt;&lt;span data-t=&quot;Planer stintów – paliwo i pit stopy&quot;&gt;Planer stintów – paliwo i pit stopy&lt;/span&gt;&lt;/h2&gt;
   &lt;div class=&quot;pill&quot; id=&quot;pitnote&quot;&gt;&lt;/div&gt;
   &lt;div id=&quot;timeline&quot; class=&quot;tl&quot;&gt;&lt;/div&gt;&lt;div class=&quot;pn&quot; id=&quot;tlc&quot;&gt;&lt;/div&gt;
   &lt;div id=&quot;tbl&quot; style=&quot;margin-top:8px&quot;&gt;&lt;/div&gt;&lt;div class=&quot;kv&quot; id=&quot;tot&quot;&gt;&lt;/div&gt;
   &lt;div class=&quot;hint&quot;&gt;Paliwo = do ilu litrów dolać (metoda Simone’a, INT). Dolewka = paliwo stintu minus to, co zostało po poprzednim stincie. ⛽ przy czasie = limituje tankowanie, bez ⛽ = limituje obsługa. Odznaczony stint jest pomijany. Najechanie na paliwo pokazuje dokładne zużycie. „Zużycie opony na koniec stintu” to procent bieżnika zużyty po ostatnim okrążeniu stintu (powyżej 80 wobble, powyżej 100 niewykonalne). Temperaturę stintu możesz zmieniać o 0,1 °C; puste = średnia prognozy z okrążeń tego stintu. ✕ usuwa stint.&lt;/div&gt;&lt;/div&gt;
+ &lt;div class=&quot;card sc&quot;&gt;&lt;h2&gt;&lt;span&gt;Wykres strategii – skumulowana strata względem najlepszej&lt;/span&gt;&lt;/h2&gt;
+  &lt;div class=&quot;hint&quot; style=&quot;margin-top:0&quot;&gt;Bez deklarowania czasów: liczone z modelu (pity, masa paliwa, TCD, wobble, blokowanie). Krzywa rośnie, gdy strategia traci do najlepszej (pit, ciężki bak, wolniejsza mieszanka, wobble), a opada, gdy odrabia. Strategie, które mają być na wykresie, zaznaczasz polami poniżej.&lt;/div&gt;
+  &lt;div id=&quot;st_sel&quot; class=&quot;chips&quot; style=&quot;margin-top:8px&quot;&gt;&lt;/div&gt;
+  &lt;div id=&quot;st_chart&quot; style=&quot;margin-top:8px&quot;&gt;&lt;/div&gt;
+  &lt;div style=&quot;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0&quot;&gt;&lt;button class=&quot;gh sm&quot; type=&quot;button&quot; id=&quot;st_cp&quot;&gt;📋 Kopiuj obraz: strategie&lt;/button&gt;&lt;span class=&quot;m&quot; id=&quot;st_cps&quot; style=&quot;font-size:11px&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;div class=&quot;card sc&quot; id=&quot;wmc&quot;&gt;&lt;h2&gt;&lt;span data-k=&quot;title&quot;&gt;&lt;/span&gt;&lt;/h2&gt;
   &lt;div class=&quot;wmg&quot;&gt;
    &lt;div class=&quot;fld&quot;&gt;&lt;span&gt;&lt;i data-k=&quot;d_l&quot;&gt;&lt;/i&gt;&lt;small data-k=&quot;d_s&quot;&gt;&lt;/small&gt;&lt;/span&gt;&lt;input id=&quot;wm_d&quot; inputmode=&quot;decimal&quot;&gt;&lt;/div&gt;
    &lt;div class=&quot;fld&quot;&gt;&lt;span&gt;&lt;i data-k=&quot;l1_l&quot;&gt;&lt;/i&gt;&lt;small data-k=&quot;l1_s&quot;&gt;&lt;/small&gt;&lt;/span&gt;&lt;input id=&quot;wm_l1&quot; value=&quot;8,9&quot; inputmode=&quot;decimal&quot;&gt;&lt;/div&gt;
-   &lt;div class=&quot;fld&quot;&gt;&lt;span&gt;&lt;i data-k=&quot;dg_l&quot;&gt;&lt;/i&gt;&lt;small data-k=&quot;dg_s&quot;&gt;&lt;/small&gt;&lt;/span&gt;&lt;input id=&quot;wm_dg&quot; placeholder=&quot;auto&quot; inputmode=&quot;decimal&quot;&gt;&lt;/div&gt;
-   &lt;div class=&quot;fld&quot;&gt;&lt;span&gt;&lt;i data-k=&quot;t_l&quot;&gt;&lt;/i&gt;&lt;small data-k=&quot;t_s&quot;&gt;&lt;/small&gt;&lt;/span&gt;&lt;select id=&quot;wm_trk&quot;&gt;&lt;/select&gt;&lt;/div&gt;
+   &lt;div class=&quot;fld&quot; id=&quot;wm_trkf&quot;&gt;&lt;span&gt;&lt;i data-k=&quot;t_l&quot;&gt;&lt;/i&gt;&lt;small data-k=&quot;t_s&quot;&gt;&lt;/small&gt;&lt;/span&gt;&lt;select id=&quot;wm_trk&quot;&gt;&lt;/select&gt;&lt;/div&gt;
   &lt;/div&gt;
+  &lt;div class=&quot;hint&quot; id=&quot;wm_trki&quot; style=&quot;margin:0 0 4px&quot;&gt;&lt;/div&gt;
+  &lt;details style=&quot;margin-top:2px&quot;&gt;&lt;summary class=&quot;m&quot; data-t=&quot;Zaawansowane&quot;&gt;Zaawansowane&lt;/summary&gt;&lt;div class=&quot;wmg&quot;&gt;&lt;div class=&quot;fld&quot;&gt;&lt;span&gt;&lt;i data-k=&quot;dg_l&quot;&gt;&lt;/i&gt;&lt;small data-k=&quot;dg_s&quot;&gt;&lt;/small&gt;&lt;/span&gt;&lt;input id=&quot;wm_dg&quot; placeholder=&quot;auto&quot; inputmode=&quot;decimal&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/details&gt;
   &lt;div class=&quot;kv&quot; id=&quot;wm_info&quot;&gt;&lt;/div&gt;
   &lt;div class=&quot;pill&quot; id=&quot;wm_sum&quot; style=&quot;margin-top:10px&quot;&gt;&lt;/div&gt;
   &lt;div class=&quot;hint&quot; id=&quot;wm_stl&quot; style=&quot;color:var(--t)&quot;&gt;&lt;/div&gt;
   &lt;div class=&quot;hint&quot; id=&quot;wm_note&quot;&gt;&lt;/div&gt;
   &lt;div style=&quot;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 2px&quot;&gt;&lt;button class=&quot;gh sm&quot; type=&quot;button&quot; id=&quot;wm_cp2&quot;&gt;&lt;/button&gt;&lt;button class=&quot;gh sm&quot; type=&quot;button&quot; id=&quot;wm_cp3&quot;&gt;&lt;/button&gt;&lt;span class=&quot;m&quot; id=&quot;wm_cps&quot; style=&quot;font-size:11px&quot;&gt;&lt;/span&gt;&lt;/div&gt;
   &lt;details open&gt;&lt;summary data-k=&quot;prev&quot;&gt;&lt;/summary&gt;&lt;div id=&quot;wm_laps&quot;&gt;&lt;/div&gt;&lt;/details&gt;
-  &lt;details&gt;&lt;summary data-k=&quot;wx_h&quot;&gt;&lt;/summary&gt;
+  &lt;details open&gt;&lt;summary data-k=&quot;wx_h&quot;&gt;&lt;/summary&gt;
    &lt;div class=&quot;hint&quot; data-k=&quot;wx_i&quot; style=&quot;margin:2px 0 8px&quot;&gt;&lt;/div&gt;
    &lt;div class=&quot;wmg&quot;&gt;
     &lt;div class=&quot;fld&quot;&gt;&lt;span&gt;&lt;i data-k=&quot;w_l&quot;&gt;&lt;/i&gt;&lt;small data-k=&quot;w_s&quot;&gt;&lt;/small&gt;&lt;/span&gt;&lt;input id=&quot;wm_w&quot; placeholder=&quot;auto&quot; inputmode=&quot;decimal&quot;&gt;&lt;/div&gt;
@@ -2774,7 +2876,7 @@ const $=id=&gt;document.getElementById(id);
 const g=id=&gt;{const v=parseFloat(String($(id).value).replace(&#x27;,&#x27;,&#x27;.&#x27;));return isNaN(v)?0:v};
 const gn=id=&gt;{const s=String($(id).value).trim();if(s===&#x27;&#x27;)return null;const v=parseFloat(s.replace(&#x27;,&#x27;,&#x27;.&#x27;));return isNaN(v)?null:v};
 const f=(v,d=2)=&gt;v.toFixed(d).replace(&#x27;.&#x27;,&#x27;,&#x27;);
-const EN={&#x27;🏁 Centrum wyścigu&#x27;:&#x27;🏁 Race centre&#x27;,&#x27;Tor&#x27;:&#x27;Track&#x27;,&#x27;Opony&#x27;:&#x27;Tyres&#x27;,&#x27;Kierowca&#x27;:&#x27;Driver&#x27;,&#x27;Samochód&#x27;:&#x27;Car&#x27;,&#x27;Spalanie&#x27;:&#x27;Consumption&#x27;,&#x27;Blokowanie&#x27;:&#x27;Blocking&#x27;,&#x27;Clear track&#x27;:&#x27;Clear track&#x27;,&#x27;Porównanie strategii&#x27;:&#x27;Strategy comparison&#x27;,&#x27;Planer stintów – paliwo i pit stopy&#x27;:&#x27;Stint planner – fuel &amp; pit stops&#x27;,&#x27;Ustawienia zaawansowane (zespół, pit)&#x27;:&#x27;Advanced (team, pit)&#x27;,&#x27;Wczytaj z API&#x27;:&#x27;Load from API&#x27;,&#x27;CT %&#x27;:&#x27;CT %&#x27;};
+const EN={&#x27;Zaawansowane&#x27;:&#x27;Advanced&#x27;,&#x27;🏁 Centrum wyścigu&#x27;:&#x27;🏁 Race centre&#x27;,&#x27;Tor&#x27;:&#x27;Track&#x27;,&#x27;Opony&#x27;:&#x27;Tyres&#x27;,&#x27;Kierowca&#x27;:&#x27;Driver&#x27;,&#x27;Samochód&#x27;:&#x27;Car&#x27;,&#x27;Spalanie&#x27;:&#x27;Consumption&#x27;,&#x27;Blokowanie&#x27;:&#x27;Blocking&#x27;,&#x27;Clear track&#x27;:&#x27;Clear track&#x27;,&#x27;Porównanie strategii&#x27;:&#x27;Strategy comparison&#x27;,&#x27;Planer stintów – paliwo i pit stopy&#x27;:&#x27;Stint planner – fuel &amp; pit stops&#x27;,&#x27;Ustawienia zaawansowane (zespół, pit)&#x27;:&#x27;Advanced (team, pit)&#x27;,&#x27;Wczytaj z API&#x27;:&#x27;Load from API&#x27;,&#x27;CT %&#x27;:&#x27;CT %&#x27;};
 let LANG=&#x27;pl&#x27;;try{if(localStorage.getItem(&#x27;gproLang&#x27;)===&#x27;en&#x27;)LANG=&#x27;en&#x27;}catch(e){}
 const T=s=&gt;LANG===&#x27;en&#x27;&amp;&amp;EN[s]?EN[s]:s;
 // ---- tłumaczenie angielskie Race centre: tekst i atrybuty title/placeholder; EX = całe teksty, EN2 = frazy ----
@@ -2802,24 +2904,25 @@ function blkLaps(N,n){const S=n+1,b=Math.floor(N/S),r=N-b*S;let t=0;for(let k=1;
 const OTF={VEasy:.5,Easy:.75,Normal:1,Hard:1.75,VHard:2.5};
 const PARTS=[[&#x27;Chassis&#x27;,&#x27;Podwozie&#x27;],[&#x27;Engine&#x27;,&#x27;Silnik&#x27;],[&#x27;FWing&#x27;,&#x27;Przednie skrzydło&#x27;],[&#x27;RWing&#x27;,&#x27;Tylne skrzydło&#x27;],[&#x27;Underbody&#x27;,&#x27;Podłoga&#x27;],[&#x27;Sidepods&#x27;,&#x27;Nadwozie boczne&#x27;],[&#x27;Cooling&#x27;,&#x27;Chłodzenie&#x27;],[&#x27;Gear&#x27;,&#x27;Skrzynia&#x27;],[&#x27;Brakes&#x27;,&#x27;Hamulce&#x27;],[&#x27;Susp&#x27;,&#x27;Zawieszenie&#x27;],[&#x27;Electronics&#x27;,&#x27;Elektronika&#x27;]];
 const DEF=[[10,5],[30,3],[27,1]];
-let CUR=null,DRI=null,CAR=null,SUP=null,TRK=null;
+let CUR=null,DRI=null,CAR=null,SUP=null,TRK=null,SELV=null,PLK=true;
 let PLAN=[],WXO=null,TEMPF=null,TPROF=null,TK2=&#x27;&#x27;,STF=[],DK=false;
 let VAR=[{y:&#x27;Extra Soft&#x27;,ct:&#x27;&#x27;,n:&#x27;&#x27;},{y:&#x27;Soft&#x27;,ct:&#x27;&#x27;,n:&#x27;&#x27;},{y:&#x27;Med&#x27;,ct:&#x27;&#x27;,n:&#x27;&#x27;},{y:&#x27;Hard&#x27;,ct:&#x27;&#x27;,n:&#x27;&#x27;}];
 $(&#x27;team&#x27;).innerHTML=TEAM.map(([id,l,v])=&gt;`&lt;div class=&quot;fld&quot;&gt;&lt;span&gt;${l}&lt;/span&gt;&lt;input id=&quot;${id}&quot; value=&quot;${v}&quot; inputmode=&quot;decimal&quot;&gt;&lt;/div&gt;`).join(&#x27;&#x27;);
 let h=&#x27;&lt;table&gt;&lt;tr&gt;&lt;th&gt;&lt;/th&gt;&lt;th&gt;#&lt;/th&gt;&lt;th&gt;Pogoda&lt;/th&gt;&lt;th&gt;Opony&lt;/th&gt;&lt;th&gt;Okr.&lt;/th&gt;&lt;th&gt;Boost&lt;/th&gt;&lt;th title=&quot;Temperatura stintu: puste = średnia prognozy z okrążeń tego stintu (pierwsze 6 okr. jak na starcie, potem zmiana max 1 °C/okr.). −/+ zmienia o 0,1 °C&quot;&gt;°C&lt;/th&gt;&lt;th&gt;Paliwo L&lt;/th&gt;&lt;th&gt;Start&lt;/th&gt;&lt;th&gt;Koniec&lt;/th&gt;&lt;th&gt;Dolewka L&lt;/th&gt;&lt;th&gt;Pit s&lt;/th&gt;&lt;th title=&quot;Ile procent bieżnika opony będzie zużyte po ostatnim okrążeniu tego stintu (przy tej temperaturze i CT). Powyżej 80% zaczyna się wobble.&quot;&gt;Zużycie opony na koniec stintu %&lt;/th&gt;&lt;th&gt;&lt;/th&gt;&lt;/tr&gt;&#x27;;
 for(let i=0;i&lt;NS;i++){const d=DEF[i]||[&#x27;&#x27;,&#x27;&#x27;];
- h+=`&lt;tr id=&quot;sr${i}&quot;&gt;&lt;td class=&quot;i&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;c${i}&quot; ${i&lt;3?&#x27;checked&#x27;:&#x27;&#x27;} title=&quot;Licz ten stint&quot;&gt;&lt;/td&gt;&lt;td class=&quot;l&quot;&gt;&lt;span class=&quot;dot&quot; id=&quot;d${i}&quot;&gt;&lt;/span&gt;${i+1}&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;select id=&quot;w${i}&quot;&gt;&lt;option value=&quot;D&quot;&gt;Dry&lt;/option&gt;&lt;option value=&quot;W&quot;&gt;Wet&lt;/option&gt;&lt;/select&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;select id=&quot;y${i}&quot;&gt;${TY.map((t,k)=&gt;`&lt;option${k==2?&#x27; selected&#x27;:&#x27;&#x27;}&gt;${t}&lt;/option&gt;`).join(&#x27;&#x27;)}&lt;/select&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;input id=&quot;l${i}&quot; value=&quot;${d[0]}&quot; inputmode=&quot;numeric&quot; style=&quot;width:52px&quot;&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;select id=&quot;b${i}&quot;&gt;${[0,1,2,3,4,5,6].map(n=&gt;`&lt;option${n==d[1]?&#x27; selected&#x27;:&#x27;&#x27;}&gt;${n}&lt;/option&gt;`).join(&#x27;&#x27;)}&lt;/select&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;span class=&quot;tb&quot;&gt;&lt;button type=&quot;button&quot; onclick=&quot;tAdj(&#x27;t${i}&#x27;,-.1)&quot;&gt;−&lt;/button&gt;&lt;input id=&quot;t${i}&quot; value=&quot;&quot; placeholder=&quot;auto&quot; inputmode=&quot;decimal&quot;&gt;&lt;button type=&quot;button&quot; onclick=&quot;tAdj(&#x27;t${i}&#x27;,.1)&quot;&gt;+&lt;/button&gt;&lt;/span&gt;&lt;/td&gt;&lt;td id=&quot;f${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;s${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;e${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;a${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;p${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;u${i}&quot;&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;button class=&quot;x&quot; type=&quot;button&quot; title=&quot;Usuń ten stint&quot; onclick=&quot;delRow(${i})&quot;&gt;✕&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;`}
+ h+=`&lt;tr id=&quot;sr${i}&quot;&gt;&lt;td class=&quot;i&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;c${i}&quot; ${i&lt;3?&#x27;checked&#x27;:&#x27;&#x27;} title=&quot;Licz ten stint&quot;&gt;&lt;/td&gt;&lt;td class=&quot;l&quot;&gt;&lt;span class=&quot;dot&quot; id=&quot;d${i}&quot;&gt;&lt;/span&gt;${i+1}&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;select id=&quot;w${i}&quot;&gt;&lt;option value=&quot;D&quot;&gt;Dry&lt;/option&gt;&lt;option value=&quot;W&quot;&gt;Wet&lt;/option&gt;&lt;/select&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;select id=&quot;y${i}&quot;&gt;${TY.map((t,k)=&gt;`&lt;option${k==2?&#x27; selected&#x27;:&#x27;&#x27;}&gt;${t}&lt;/option&gt;`).join(&#x27;&#x27;)}&lt;/select&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;span class=&quot;tb&quot;&gt;&lt;button type=&quot;button&quot; onclick=&quot;lAdj(${i},-1)&quot;&gt;−&lt;/button&gt;&lt;input id=&quot;l${i}&quot; value=&quot;${d[0]}&quot; inputmode=&quot;numeric&quot; style=&quot;width:46px&quot;&gt;&lt;button type=&quot;button&quot; onclick=&quot;lAdj(${i},1)&quot;&gt;+&lt;/button&gt;&lt;/span&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;select id=&quot;b${i}&quot;&gt;${[0,1,2,3,4,5,6].map(n=&gt;`&lt;option${n==d[1]?&#x27; selected&#x27;:&#x27;&#x27;}&gt;${n}&lt;/option&gt;`).join(&#x27;&#x27;)}&lt;/select&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;span class=&quot;tb&quot;&gt;&lt;button type=&quot;button&quot; onclick=&quot;tAdj(&#x27;t${i}&#x27;,-.1)&quot;&gt;−&lt;/button&gt;&lt;input id=&quot;t${i}&quot; value=&quot;&quot; placeholder=&quot;auto&quot; inputmode=&quot;decimal&quot;&gt;&lt;button type=&quot;button&quot; onclick=&quot;tAdj(&#x27;t${i}&#x27;,.1)&quot;&gt;+&lt;/button&gt;&lt;/span&gt;&lt;/td&gt;&lt;td id=&quot;f${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;s${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;e${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;a${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;p${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;u${i}&quot;&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;button class=&quot;x&quot; type=&quot;button&quot; title=&quot;Usuń ten stint&quot; onclick=&quot;delRow(${i})&quot;&gt;✕&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;`}
 $(&#x27;tbl&#x27;).innerHTML=h+&#x27;&lt;/table&gt;&lt;div style=&quot;margin-top:6px&quot;&gt;&lt;button class=&quot;gh sm&quot; type=&quot;button&quot; id=&quot;addst&quot;&gt;+ stint&lt;/button&gt;&lt;/div&gt;&#x27;;
 const SAVE=[...TEAM.map(x=&gt;x[0]),&#x27;cd&#x27;,&#x27;cw&#x27;,&#x27;buf&#x27;,&#x27;ct&#x27;,&#x27;temp&#x27;,&#x27;dur&#x27;,&#x27;mx&#x27;,&#x27;blk5&#x27;];for(let i=0;i&lt;NS;i++)SAVE.push(&#x27;w&#x27;+i,&#x27;y&#x27;+i,&#x27;l&#x27;+i,&#x27;b&#x27;+i,&#x27;t&#x27;+i);
 const CHK=[...Array(NS).keys()].map(i=&gt;&#x27;c&#x27;+i).concat([&#x27;blkon&#x27;]);
-try{const s=JSON.parse(localStorage.getItem(&#x27;gproFuel4&#x27;)||localStorage.getItem(&#x27;gproFuel3&#x27;)||localStorage.getItem(&#x27;gproFuel2&#x27;)||&#x27;{}&#x27;);if(s.cw===&#x27;4,2&#x27;)s.cw=&#x27;&#x27;;if(!s.TK)s.temp=&#x27;&#x27;;TK2=s.TK||&#x27;&#x27;;DK=s.DK===&#x27;1&#x27;;if(!DK)s.dur=&#x27;&#x27;;SAVE.forEach(k=&gt;{if(s[k]!=null&amp;&amp;$(k))$(k).value=s[k]});$(&#x27;buf&#x27;).value=&#x27;1,5&#x27;;CHK.forEach(k=&gt;{if(s[k]!=null)$(k).checked=s[k]===&#x27;1&#x27;});if(Array.isArray(s.VAR)&amp;&amp;s.VAR.length)VAR=s.VAR;}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(&#x27;gproFuel4&#x27;)||localStorage.getItem(&#x27;gproFuel3&#x27;)||localStorage.getItem(&#x27;gproFuel2&#x27;)||&#x27;{}&#x27;);if(s.cw===&#x27;4,2&#x27;)s.cw=&#x27;&#x27;;if(!s.TK)s.temp=&#x27;&#x27;;TK2=s.TK||&#x27;&#x27;;DK=s.DK===&#x27;1&#x27;;if(!DK)s.dur=&#x27;&#x27;;SAVE.forEach(k=&gt;{if(s[k]!=null&amp;&amp;$(k))$(k).value=s[k]});$(&#x27;buf&#x27;).value=&#x27;1,5&#x27;;CHK.forEach(k=&gt;{if(s[k]!=null)$(k).checked=s[k]===&#x27;1&#x27;});if(Array.isArray(s.VAR)&amp;&amp;s.VAR.length)VAR=s.VAR;if(typeof s.SELV===&#x27;number&#x27;)SELV=s.SELV;}catch(e){}
 let VIS=3;for(let i=0;i&lt;NS;i++)if($(&#x27;l&#x27;+i).value!==&#x27;&#x27;||$(&#x27;c&#x27;+i).checked)VIS=Math.max(VIS,i+1);
+function lAdj(i,d){const e=$(&#x27;l&#x27;+i);const b=Math.max(0,Math.round(g(&#x27;l&#x27;+i)));e.value=String(Math.max(0,b+d));if(b+d&gt;0&amp;&amp;!$(&#x27;c&#x27;+i).checked)$(&#x27;c&#x27;+i).checked=true;e.dispatchEvent(new Event(&#x27;input&#x27;,{bubbles:true}))}
 function showRows(){for(let i=0;i&lt;NS;i++){$(&#x27;sr&#x27;+i).style.display=i&lt;VIS?&#x27;&#x27;:&#x27;none&#x27;}$(&#x27;addst&#x27;).style.display=VIS&gt;=NS?&#x27;none&#x27;:&#x27;&#x27;}
 function delRow(i){if(VIS&lt;=1)return;const F=[&#x27;l&#x27;,&#x27;w&#x27;,&#x27;y&#x27;,&#x27;b&#x27;,&#x27;t&#x27;];for(let k=i;k&lt;NS-1;k++){F.forEach(x=&gt;$(x+k).value=$(x+(k+1)).value);$(&#x27;c&#x27;+k).checked=$(&#x27;c&#x27;+(k+1)).checked}
  const z=NS-1;$(&#x27;l&#x27;+z).value=&#x27;&#x27;;$(&#x27;t&#x27;+z).value=&#x27;&#x27;;$(&#x27;w&#x27;+z).value=&#x27;D&#x27;;$(&#x27;y&#x27;+z).value=&#x27;Med&#x27;;$(&#x27;b&#x27;+z).value=&#x27;0&#x27;;$(&#x27;c&#x27;+z).checked=false;VIS=Math.max(1,VIS-1);showRows();calc()}
 $(&#x27;addst&#x27;).onclick=()=&gt;{VIS=Math.min(NS,VIS+1);showRows()};showRows();
 $(&#x27;ctr_&#x27;).value=g(&#x27;ct&#x27;);
-function persist(){try{const s={};SAVE.forEach(k=&gt;s[k]=$(k).value);s.TK=TK2;s.DK=DK?&#x27;1&#x27;:&#x27;0&#x27;;CHK.forEach(k=&gt;s[k]=$(k).checked?&#x27;1&#x27;:&#x27;0&#x27;);s.VAR=VAR;localStorage.setItem(&#x27;gproFuel4&#x27;,JSON.stringify(s))}catch(e){}}
+function persist(){try{const s={};SAVE.forEach(k=&gt;s[k]=$(k).value);s.TK=TK2;s.DK=DK?&#x27;1&#x27;:&#x27;0&#x27;;CHK.forEach(k=&gt;s[k]=$(k).checked?&#x27;1&#x27;:&#x27;0&#x27;);s.VAR=VAR;s.SELV=SELV;localStorage.setItem(&#x27;gproFuel4&#x27;,JSON.stringify(s))}catch(e){}}
 
 function model(){const td=g(&#x27;td&#x27;),mo=g(&#x27;moti&#x27;),cs=(g(&#x27;sh&#x27;)+g(&#x27;conc&#x27;))/2,tc=g(&#x27;tc&#x27;);
  const C0=23.365-td*.02471-mo*.00916-cs*.07727-tc*.02227,q=5.203-mo*.00703-cs*.0598,m=.262-td*.0001769-cs*.000781;
@@ -2859,12 +2962,12 @@ function ev(C,M,c,ct,nOv,mx){const cd=g(&#x27;cd&#x27;),buf=g(&#x27;buf&#x27;),k
 function readVars(){VAR=VAR.map((v,i)=&gt;({y:$(&#x27;vy&#x27;+i)?$(&#x27;vy&#x27;+i).value:v.y,ct:$(&#x27;vc&#x27;+i)?$(&#x27;vc&#x27;+i).value:v.ct,n:$(&#x27;vn&#x27;+i)?$(&#x27;vn&#x27;+i).value:v.n,k:v.k!==false}))}
 const wcls=w=&gt;w&gt;=95?&#x27;er&#x27;:w&gt;80?&#x27;wa&#x27;:&#x27;&#x27;,wtxt=w=&gt;(w&gt;=95?&#x27;⚠ &#x27;:&#x27;&#x27;)+f(w,1);
 function renderVars(){$(&#x27;cmp&#x27;).innerHTML=&#x27;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th class=&quot;l&quot;&gt;Mieszanka&lt;/th&gt;&lt;th&gt;CT %&lt;/th&gt;&lt;th&gt;Stopy&lt;/th&gt;&lt;th title=&quot;Ile okrążeń trwa jeden stint&quot;&gt;Okr./stint&lt;/th&gt;&lt;th title=&quot;Zużycie opony (% bieżnika) na jedno okrążenie&quot;&gt;%/okr.&lt;/th&gt;&lt;th title=&quot;Ile % bieżnika będzie zużyte po ostatnim okrążeniu stintu. Powyżej 80% zaczyna się wobble, powyżej 100% strategia jest niewykonalna.&quot;&gt;Zużycie opony na koniec stintu %&lt;/th&gt;&lt;th title=&quot;Łączny czas pit stopów: obsługa zależna od ilości dolanego paliwa (model C0 / q / m) plus in/out toru&quot;&gt;Pity (obsługa + in/out) s&lt;/th&gt;&lt;th title=&quot;Strata czasu z noszenia paliwa: im cięższy bak, tym wolniejsze okrążenia (0,00422 s/L × km toru)&quot;&gt;Masa paliwa s&lt;/th&gt;&lt;th title=&quot;TCD – różnica mieszanek (tyre compound difference): strata czasu miękka → twarda, zależna od temperatury i dostawcy. Wartość na okrążenie jest w panelu po lewej&quot;&gt;TCD s&lt;/th&gt;&lt;th title=&quot;Kara za zużycie opony poniżej 20% bieżnika (wobble)&quot;&gt;Wobble s&lt;/th&gt;&lt;th title=&quot;Strata w korku po pit stopach: kilka okrążeń po każdym stopie jedziesz za wolniejszymi autami i tracisz na każdym z nich&quot;&gt;Blokowanie s&lt;/th&gt;&lt;th title=&quot;Zysk z czystego toru (CT)&quot;&gt;Zysk CT s&lt;/th&gt;&lt;th title=&quot;Różnica do najlepszej strategii, najmniejsza = BEST&quot;&gt;Δ do najlepszego s&lt;/th&gt;&lt;th&gt;&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+
- VAR.map((v,i)=&gt;`&lt;tr id=&quot;v${i}&quot;&gt;&lt;td class=&quot;l&quot;&gt;&lt;span class=&quot;dot&quot; id=&quot;vd${i}&quot;&gt;&lt;/span&gt;&lt;select id=&quot;vy${i}&quot;&gt;${CMP.map(c=&gt;`&lt;option${c.k===v.y?&#x27; selected&#x27;:&#x27;&#x27;}&gt;${c.k}&lt;/option&gt;`).join(&#x27;&#x27;)}&lt;/select&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;input id=&quot;vc${i}&quot; value=&quot;${v.ct}&quot; placeholder=&quot;=CT&quot; inputmode=&quot;decimal&quot;&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;span class=&quot;tb&quot;&gt;&lt;button type=&quot;button&quot; onclick=&quot;nAdj(${i},-1)&quot;&gt;−&lt;/button&gt;&lt;input id=&quot;vn${i}&quot; value=&quot;${v.n}&quot; placeholder=&quot;auto&quot; inputmode=&quot;numeric&quot; style=&quot;width:58px&quot;&gt;&lt;button type=&quot;button&quot; onclick=&quot;nAdj(${i},1)&quot;&gt;+&lt;/button&gt;&lt;/span&gt;&lt;/td&gt;&lt;td id=&quot;vl${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vw${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vs${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vp${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vm${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vt${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vo${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vb${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vg${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vd2${i}&quot;&gt;&lt;/td&gt;&lt;td class=&quot;i&quot; style=&quot;white-space:nowrap&quot;&gt;&lt;button class=&quot;sm&quot; type=&quot;button&quot; onclick=&quot;useVar(${i})&quot; title=&quot;Przenieś do planera&quot;&gt;→&lt;/button&gt; &lt;button class=&quot;x&quot; type=&quot;button&quot; onclick=&quot;copyVar(${i})&quot; title=&quot;Kopiuj wiersz&quot;&gt;⧉&lt;/button&gt;&lt;button class=&quot;x&quot; type=&quot;button&quot; onclick=&quot;delVar(${i})&quot; title=&quot;Usuń&quot;&gt;✕&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;`).join(&#x27;&#x27;)+&#x27;&lt;/tbody&gt;&lt;/table&gt;&lt;div style=&quot;margin-top:6px&quot;&gt;&lt;button class=&quot;gh sm&quot; type=&quot;button&quot; onclick=&quot;addVar()&quot;&gt;+ dodaj strategię&lt;/button&gt;&lt;/div&gt;&#x27;}
+ VAR.map((v,i)=&gt;`&lt;tr id=&quot;v${i}&quot;&gt;&lt;td class=&quot;l&quot;&gt;&lt;span class=&quot;dot&quot; id=&quot;vd${i}&quot;&gt;&lt;/span&gt;&lt;select id=&quot;vy${i}&quot;&gt;${CMP.map(c=&gt;`&lt;option${c.k===v.y?&#x27; selected&#x27;:&#x27;&#x27;}&gt;${c.k}&lt;/option&gt;`).join(&#x27;&#x27;)}&lt;/select&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;input id=&quot;vc${i}&quot; value=&quot;${v.ct}&quot; placeholder=&quot;=CT&quot; inputmode=&quot;decimal&quot;&gt;&lt;/td&gt;&lt;td class=&quot;i&quot;&gt;&lt;span class=&quot;tb&quot;&gt;&lt;button type=&quot;button&quot; onclick=&quot;nAdj(${i},-1)&quot;&gt;−&lt;/button&gt;&lt;input id=&quot;vn${i}&quot; value=&quot;${v.n}&quot; placeholder=&quot;auto&quot; inputmode=&quot;numeric&quot; style=&quot;width:58px&quot;&gt;&lt;button type=&quot;button&quot; onclick=&quot;nAdj(${i},1)&quot;&gt;+&lt;/button&gt;&lt;/span&gt;&lt;/td&gt;&lt;td id=&quot;vl${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vw${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vs${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vp${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vm${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vt${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vo${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vb${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vg${i}&quot;&gt;&lt;/td&gt;&lt;td id=&quot;vd2${i}&quot;&gt;&lt;/td&gt;&lt;td class=&quot;i&quot; style=&quot;white-space:nowrap&quot;&gt;&lt;button class=&quot;sm&quot; type=&quot;button&quot; onclick=&quot;useVar(${i})&quot; title=&quot;Przenieś do planera (ta strategia zostaje podświetlona)&quot;&gt;→&lt;/button&gt; &lt;button class=&quot;x&quot; type=&quot;button&quot; onclick=&quot;copyVar(${i})&quot; title=&quot;Kopiuj wiersz&quot;&gt;⧉&lt;/button&gt;&lt;button class=&quot;x&quot; type=&quot;button&quot; onclick=&quot;delVar(${i})&quot; title=&quot;Usuń&quot;&gt;✕&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;`).join(&#x27;&#x27;)+&#x27;&lt;/tbody&gt;&lt;/table&gt;&lt;div style=&quot;margin-top:6px&quot;&gt;&lt;button class=&quot;gh sm&quot; type=&quot;button&quot; onclick=&quot;addVar()&quot;&gt;+ dodaj strategię&lt;/button&gt;&lt;/div&gt;&#x27;}
 const AUTON=[];
 function nAdj(i,d){const e=$(&#x27;vn&#x27;+i);let b=gn(&#x27;vn&#x27;+i);if(b==null)b=AUTON[i]!=null?AUTON[i]:2;e.value=String(Math.max(0,Math.min(8,Math.round(b+d))));e.dispatchEvent(new Event(&#x27;input&#x27;,{bubbles:true}))}
 function addVar(){readVars();VAR.push({y:&#x27;Soft&#x27;,ct:&#x27;&#x27;,n:&#x27;&#x27;,k:true});renderVars();calc()}
-function copyVar(i){readVars();VAR.splice(i+1,0,Object.assign({},VAR[i]));renderVars();calc()}
-function delVar(i){readVars();if(VAR.length&gt;1)VAR.splice(i,1);renderVars();calc()}
+function copyVar(i){readVars();VAR.splice(i+1,0,Object.assign({},VAR[i]));if(SELV!=null&amp;&amp;SELV&gt;i)SELV++;renderVars();calc()}
+function delVar(i){readVars();if(VAR.length&gt;1){VAR.splice(i,1);if(SELV===i)SELV=null;else if(SELV!=null&amp;&amp;SELV&gt;i)SELV--}renderVars();calc()}
 $(&#x27;addv&#x27;).onclick=addVar;
 function cmpCalc(M){const C=ctx(),n0=VAR.length;
  if(!C){$(&#x27;cmpn&#x27;).innerHTML=&#x27;&lt;div class=&quot;m&quot;&gt;Wczytaj dane wyścigu z API.&lt;/div&gt;&#x27;;for(let i=0;i&lt;n0;i++)[&#x27;l&#x27;,&#x27;w&#x27;,&#x27;s&#x27;,&#x27;p&#x27;,&#x27;m&#x27;,&#x27;t&#x27;,&#x27;o&#x27;,&#x27;b&#x27;,&#x27;g&#x27;,&#x27;d2&#x27;].forEach(x=&gt;$(&#x27;v&#x27;+x+i).textContent=&#x27;&#x27;);return}
@@ -2875,25 +2978,42 @@ function cmpCalc(M){const C=ctx(),n0=VAR.length;
   $(&#x27;vp&#x27;+i).textContent=f(r.pits,1);$(&#x27;vm&#x27;+i).textContent=f(r.mass,1);$(&#x27;vt&#x27;+i).textContent=f(r.tcd,1);$(&#x27;vo&#x27;+i).innerHTML=r.wob&gt;.05?`&lt;span class=&quot;wa&quot;&gt;${f(r.wob,1)}&lt;/span&gt;`:&#x27;0,0&#x27;;$(&#x27;vb&#x27;+i).textContent=f(r.blk,1);$(&#x27;vg&#x27;+i).textContent=&#x27;−&#x27;+f(r.gain,1);
   $(&#x27;vd2&#x27;+i).innerHTML=r.ws&gt;100||best==null?&#x27;&lt;span class=&quot;er&quot;&gt;niewykonalne&lt;/span&gt;&#x27;:(r.tot===best?&#x27;&lt;b&gt;0,0&lt;/b&gt;&lt;span class=&quot;badge&quot;&gt;BEST&lt;/span&gt;&#x27;:&#x27;+&#x27;+f(r.tot-best,1));$(&#x27;vd2&#x27;+i).title=r.ws&gt;100?&#x27;zużycie opony powyżej 100%&#x27;:&#x27;czas razem &#x27;+f(r.tot,1)+&#x27; s&#x27;;
   AUTON[i]=r.n;$(&#x27;vn&#x27;+i).placeholder=r.auto?r.n+&#x27; (auto)&#x27;:&#x27;&#x27;;$(&#x27;vc&#x27;+i).placeholder=&#x27;=&#x27;+g(&#x27;ct&#x27;);
-  $(&#x27;v&#x27;+i).className=(r.ws&lt;=100&amp;&amp;r.tot===best)?&#x27;best&#x27;:&#x27;&#x27;});
+  const si=(SELV!=null&amp;&amp;SELV&lt;R.length&amp;&amp;R[SELV].ws&lt;=100)?SELV:null;$(&#x27;v&#x27;+i).className=(si!=null?i===si:(r.ws&lt;=100&amp;&amp;r.tot===best))?&#x27;best&#x27;:&#x27;&#x27;});
  $(&#x27;cmpn&#x27;).innerHTML=`${C.est?&#x27;&lt;div class=&quot;wa&quot;&gt;Stałe toru oszacowane z innych torów (kTrack z regresji; CTR100 średnia) – wartości orientacyjne.&lt;/div&gt;&#x27;:&#x27;&#x27;}`;
  $(&#x27;blk5&#x27;).disabled=!$(&#x27;blkon&#x27;).checked;$(&#x27;blk&#x27;).textContent=C.blkR&gt;0?`Blokowanie: ok. ${f(C.blkR,2)} s straty na okrążenie przez maks. ${BLKT} okrążeń po każdym pit stopie, czyli do ${f(C.blkR*BLKT,1)} s na stop (poziom blokowania × trudność wyprzedzania toru). Więcej stopów i krótsze stinty = większa szansa na korek.`:($(&#x27;blkon&#x27;).checked?&#x27;Blokowanie: brak.&#x27;:&#x27;Blokowanie: wyłączone (nie wlicza się do strategii).&#x27;);
  showTcd(C,step);
  stratPush(C,R)}
 const SCOL=[&#x27;#58a6ff&#x27;,&#x27;#3fb950&#x27;,&#x27;#f778ba&#x27;,&#x27;#d29922&#x27;,&#x27;#a371f7&#x27;,&#x27;#79c0ff&#x27;,&#x27;#ff7b72&#x27;];
+function plkSet(v){PLK=v;calc()}
+function plannerCurve(C){const P=PLAN;if(!P||!P.length)return null;
+ const N=C.N,cd=g(&#x27;cd&#x27;),kF=.00422*C.km,ct=g(&#x27;ct&#x27;),tl=P.reduce((a,x)=&gt;a+x.L,0);
+ if(P.some(x=&gt;x.w===&#x27;W&#x27;||!CMP.find(c=&gt;c.k===x.y)))return{err:W(&#x27;stinty mokre lub deszczówki – model tego nie liczy&#x27;,&#x27;wet stints or rain tyres – not modelled&#x27;)};
+ if(tl!==N)return{err:W(&#x27;planer ma &#x27;+tl+&#x27; okr., wyścig &#x27;+N,&#x27;planner has &#x27;+tl+&#x27; laps, race &#x27;+N)};
+ const mr=[],wr=[],tc=[],br=new Array(N).fill(0),pl=[];let lap=0,pits=0;
+ P.forEach((x,j)=&gt;{const cc=CMP.find(c=&gt;c.k===x.y),Cj=Object.assign({},C,{temp:x.te!=null?x.te:C.temp}),plw=pctKm(Cj,cc,ct)*C.km,st=tcdStep(Cj);
+  if(j&gt;0){pl.push(lap);pits+=x.pt+C.pitIO}
+  for(let q=1;q&lt;=x.L;q++){mr.push(kF*Math.max(0,x.fuel-(q-.5)*cd));const rem=Math.round(100-q*plw);wr.push(rem&lt;=20?.03*(21-Math.max(1,rem))*C.km:0);tc.push(cc.st*st)}
+  lap+=x.L});
+ pl.forEach((pp,k)=&gt;{for(let j=0;j&lt;Math.min(BLKT,P[k+1].L);j++)br[pp+j]+=C.blkR});
+ const sum=a=&gt;a.reduce((u,v)=&gt;u+v,0),gain=ct/100*C.ctr*N,cum=[];let c=0;
+ for(let n=1;n&lt;=N;n++){c+=mr[n-1]+wr[n-1]+tc[n-1]-gain/N+br[n-1];if(pl.includes(n))c+=P[pl.indexOf(n)+1].pt+C.pitIO;cum.push(c)}
+ const comps={pits,mass:sum(mr),tcd:sum(tc),wob:sum(wr),blk:sum(br),gain};
+ return{row:{name:W(&#x27;Planer&#x27;,&#x27;Planner&#x27;)+&#x27; · &#x27;+P.map(x=&gt;CMP.find(c=&gt;c.k===x.y).s+x.L).join(&#x27; &#x27;),color:&#x27;#ffa657&#x27;,cum,pitLaps:pl,tot:comps.pits+comps.mass+comps.tcd+comps.wob+comps.blk-gain,comps}}}
 function stratPush(C,R){if(!window.simStrat)return;const N=C.N,cd=g(&#x27;cd&#x27;),buf=g(&#x27;buf&#x27;),kF=.00422*C.km,ctD=new Set(R.map(r=&gt;r.ct)).size&gt;1,nm=r=&gt;r.c.k+&#x27; · &#x27;+r.n+&#x27; st.&#x27;+(ctD?&#x27; · CT &#x27;+f(r.ct,0):&#x27;&#x27;),S=R.filter(r=&gt;r.ws&lt;=100&amp;&amp;VAR[r.i].k!==false);
- $(&#x27;st_sel&#x27;).innerHTML=R.map(r=&gt;`&lt;label class=&quot;chip&quot;&gt;&lt;input type=&quot;checkbox&quot; ${VAR[r.i].k!==false&amp;&amp;r.ws&lt;=100?&#x27;checked&#x27;:&#x27;&#x27;} ${r.ws&gt;100?&#x27;disabled&#x27;:&#x27;&#x27;} onchange=&quot;vkSet(${r.i},this.checked)&quot;&gt;&lt;span class=&quot;dot&quot; style=&quot;background:${SCOL[r.i%SCOL.length]}&quot;&gt;&lt;/span&gt;${nm(r)}${r.ws&gt;100?&#x27; &lt;span class=&quot;er&quot;&gt;(niewykonalna)&lt;/span&gt;&#x27;:&#x27;&#x27;}&lt;/label&gt;`).join(&#x27;&#x27;);
- if(!S.length){simStrat(null);return}
+ const PC=plannerCurve(C);
+ $(&#x27;st_sel&#x27;).innerHTML=R.map(r=&gt;`&lt;label class=&quot;chip&quot;&gt;&lt;input type=&quot;checkbox&quot; ${VAR[r.i].k!==false&amp;&amp;r.ws&lt;=100?&#x27;checked&#x27;:&#x27;&#x27;} ${r.ws&gt;100?&#x27;disabled&#x27;:&#x27;&#x27;} onchange=&quot;vkSet(${r.i},this.checked)&quot;&gt;&lt;span class=&quot;dot&quot; style=&quot;background:${SCOL[r.i%SCOL.length]}&quot;&gt;&lt;/span&gt;${nm(r)}${r.ws&gt;100?&#x27; &lt;span class=&quot;er&quot;&gt;(niewykonalna)&lt;/span&gt;&#x27;:&#x27;&#x27;}&lt;/label&gt;`).join(&#x27;&#x27;)+(PC?`&lt;label class=&quot;chip&quot;&gt;&lt;input type=&quot;checkbox&quot; ${PLK&amp;&amp;!PC.err?&#x27;checked&#x27;:&#x27;&#x27;} ${PC.err?&#x27;disabled&#x27;:&#x27;&#x27;} onchange=&quot;plkSet(this.checked)&quot;&gt;&lt;span class=&quot;dot&quot; style=&quot;background:#ffa657&quot;&gt;&lt;/span&gt;${W(&#x27;Planer stintów&#x27;,&#x27;Stint planner&#x27;)}${PC.err?&#x27; &lt;span class=&quot;er&quot;&gt;(&#x27;+PC.err+&#x27;)&lt;/span&gt;&#x27;:&#x27;&#x27;}&lt;/label&gt;`:&#x27;&#x27;);
+ if(!S.length&amp;&amp;!(PC&amp;&amp;PC.row&amp;&amp;PLK)){simStrat(null);return}
  const rows=S.map(r=&gt;{const k=r.n+1,base=Math.floor(N/k),rm=N-base*k,mr=[],wr=[],pl=[],lens=[];let lap=0;
   for(let j=0;j&lt;k;j++){const Lk=base+(j&lt;rm?1:0);for(let q=1;q&lt;=Lk;q++){mr.push(kF*((Lk-q+.5)*cd+buf));const rem=Math.round(100-q*r.pl);wr.push(rem&lt;=20?.03*(21-Math.max(1,rem))*C.km:0)}lap+=Lk;lens.push(Lk);if(j&lt;k-1)pl.push(lap)}
   const br=new Array(N).fill(0);pl.forEach((pp,kk)=&gt;{for(let j=0;j&lt;Math.min(BLKT,lens[kk+1]);j++)br[pp+j]+=C.blkR});
   const sm=mr.reduce((a,b)=&gt;a+b,0)||1,sw=wr.reduce((a,b)=&gt;a+b,0),fm=r.mass/sm,fw=sw&gt;0?r.wob/sw:0,cum=[];let c=0;
   for(let n=1;n&lt;=N;n++){c+=mr[n-1]*fm+wr[n-1]*fw+r.tcd/N-r.gain/N+br[n-1];if(pl.includes(n))c+=r.pits/r.n;cum.push(c)}
   return{name:nm(r),color:SCOL[r.i%SCOL.length],cum,pitLaps:pl,tot:r.tot,comps:{pits:r.pits,mass:r.mass,tcd:r.tcd,wob:r.wob,blk:r.blk,gain:r.gain}}});
+ if(PC&amp;&amp;PC.row&amp;&amp;PLK)rows.push(PC.row);
  simStrat({N,rows})}
 function vkSet(i,v){if(VAR[i])VAR[i].k=v;calc()}
 function showTcd(C,step){$(&#x27;tcdbox&#x27;).innerHTML=&#x27;&lt;div class=&quot;ro&quot; title=&quot;Tyre compound difference: strata czasu na okrążeniu między sąsiednimi mieszankami. Zależy od temperatury (&#x27;+f(C.temp,1)+&#x27; °C) i dostawcy opon.&quot;&gt;&lt;span&gt;TCD &lt;small class=&quot;m&quot;&gt;na mieszankę&lt;/small&gt;&lt;/span&gt;&lt;b&gt;&#x27;+f(step,3)+&#x27; s/okr.&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;ro&quot; title=&quot;Zysk czasu na okrążeniu przy CT 100% (z tabeli torów)&#x27;+(C.est?&#x27;; oszacowane z innych torów&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&lt;span&gt;CTR100&lt;/span&gt;&lt;b&gt;&#x27;+(C.est?&#x27;≈ &#x27;:&#x27;&#x27;)+f(C.ctr,2)+&#x27; s/okr.&lt;/b&gt;&lt;/div&gt;&#x27;}
-function useVar(i){readVars();const C=ctx();if(!C)return;const M=model(),v=VAR[i],c=CMP.find(x=&gt;x.k===v.y)||CMP[1],ct=gn(&#x27;vc&#x27;+i)??g(&#x27;ct&#x27;);
+function useVar(i){readVars();const C=ctx();if(!C)return;SELV=i;const M=model(),v=VAR[i],c=CMP.find(x=&gt;x.k===v.y)||CMP[1],ct=gn(&#x27;vc&#x27;+i)??g(&#x27;ct&#x27;);
  const r=ev(C,M,c,ct,gn(&#x27;vn&#x27;+i),g(&#x27;mx&#x27;)||100),S=r.n+1,base=Math.floor(C.N/S),rem=C.N-base*S;
  VIS=Math.min(NS,Math.max(1,S));showRows();
  for(let k=0;k&lt;NS;k++){const on=k&lt;S&amp;&amp;k&lt;NS;$(&#x27;c&#x27;+k).checked=on;if(on){$(&#x27;w&#x27;+k).value=&#x27;D&#x27;;$(&#x27;y&#x27;+k).value=c.k;$(&#x27;l&#x27;+k).value=base+(k&lt;rem?1:0)}else $(&#x27;l&#x27;+k).value=&#x27;&#x27;}
@@ -2915,11 +3035,11 @@ function calc(){readVars();tempProfile();persist();tinfo();const M=model(),dv=BO
   set(&#x27;f&#x27;,`&lt;span class=&quot;${fuel&gt;CAP?&#x27;wa&#x27;:&#x27;&#x27;}&quot; title=&quot;${f(raw,3)} + ${f(buf,1)} = ${f(raw+buf,3)} → ${fuel}&quot;&gt;${fuel}&lt;/span&gt;`);set(&#x27;s&#x27;,s);set(&#x27;e&#x27;,s+L-1);set(&#x27;a&#x27;,add);set(&#x27;p&#x27;,pt);
   const cc=CMP.find(x=&gt;x.k===$(&#x27;y&#x27;+i).value);
   if(C&amp;&amp;cc&amp;&amp;$(&#x27;w&#x27;+i).value===&#x27;D&#x27;){const w=pctKm(Object.assign({},C,{temp:te}),cc,g(&#x27;ct&#x27;))*C.km*L;set(&#x27;u&#x27;,`&lt;span class=&quot;${wcls(w)}&quot; title=&quot;${f(te,1)} °C · ${W(&#x27;po ostatnim okrążeniu stintu&#x27;,&#x27;after the last lap of the stint&#x27;)}&quot;&gt;${wtxt(w)}&lt;/span&gt;`)}else set(&#x27;u&#x27;,&#x27;&#x27;);
-  segs.push({L,s,y:$(&#x27;y&#x27;+i).value,B,fuel,pt:tn,w:$(&#x27;w&#x27;+i).value});left=fuel-raw;s+=L;laps+=L;boosts+=B}
+  segs.push({L,s,y:$(&#x27;y&#x27;+i).value,B,fuel,pt:tn,w:$(&#x27;w&#x27;+i).value,i,te});left=fuel-raw;s+=L;laps+=L;boosts+=B}
  $(&#x27;timeline&#x27;).innerHTML=segs.map(x=&gt;`&lt;div style=&quot;flex:${x.L};background:${CC[x.y]||&#x27;#888&#x27;}&quot; title=&quot;L${x.s}–${x.s+x.L-1}&quot;&gt;${x.L}&lt;/div&gt;`).join(&#x27;&#x27;)||&#x27;&lt;span class=&quot;m&quot;&gt;Zaznacz stinty, aby zobaczyć oś wyścigu.&lt;/span&gt;&#x27;;
  $(&#x27;tlc&#x27;).textContent=segs.length?segs.map(x=&gt;`L${x.s}–${x.s+x.L-1}`).join(&#x27;  ·  &#x27;):&#x27;&#x27;;
  $(&#x27;tot&#x27;).innerHTML=`&lt;div&gt;&lt;span&gt;Pit stopy&lt;/span&gt; &lt;b&gt;${stops}&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;span&gt;Okrążenia&lt;/span&gt; &lt;b class=&quot;${tr&amp;&amp;laps&gt;tr.laps?&#x27;er&#x27;:tr&amp;&amp;laps!==tr.laps?&#x27;wa&#x27;:&#x27;&#x27;}&quot;&gt;${laps}${tr?&#x27; / &#x27;+tr.laps:&#x27;&#x27;}&lt;/b&gt;&lt;/div&gt;${tr&amp;&amp;laps&gt;tr.laps?`&lt;div class=&quot;er&quot; style=&quot;font-weight:600&quot;&gt;⚠ ${W(&#x27;Strategia ma więcej okrążeń (&#x27;+laps+&#x27;) niż wyścig (&#x27;+tr.laps+&#x27;) – skróć stinty o &#x27;+(laps-tr.laps)+&#x27; okr.&#x27;,&#x27;The strategy has more laps (&#x27;+laps+&#x27;) than the race (&#x27;+tr.laps+&#x27;) – shorten the stints by &#x27;+(laps-tr.laps)+&#x27; laps&#x27;)}&lt;/div&gt;`:tr&amp;&amp;laps&amp;&amp;laps&lt;tr.laps?`&lt;div class=&quot;wa&quot; style=&quot;font-weight:600&quot;&gt;⚠ ${W(&#x27;Strategia ma mniej okrążeń (&#x27;+laps+&#x27;) niż wyścig (&#x27;+tr.laps+&#x27;) – brakuje &#x27;+(tr.laps-laps),&#x27;The strategy has fewer laps (&#x27;+laps+&#x27;) than the race (&#x27;+tr.laps+&#x27;) – &#x27;+(tr.laps-laps)+&#x27; short&#x27;)}&lt;/div&gt;`:&#x27;&#x27;}&lt;div&gt;&lt;span&gt;Boosty&lt;/span&gt; &lt;b&gt;${boosts}&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;span&gt;Paliwo łącznie&lt;/span&gt; &lt;b&gt;${f(loaded,1)} L&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;span&gt;Czas pit&lt;/span&gt; &lt;b&gt;${f(tp,2)} s&lt;/b&gt;&lt;/div&gt;${tr?`&lt;div&gt;&lt;span&gt;In/out&lt;/span&gt; &lt;b&gt;${f(stops*tr.pit,1)} s&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;span&gt;Strata razem&lt;/span&gt; &lt;b&gt;${f(tp+stops*tr.pit,2)} s&lt;/b&gt;&lt;/div&gt;`:&#x27;&#x27;}`;
- cmpCalc(M);PLAN=segs;try{localStorage.setItem(&#x27;gproPlan&#x27;,JSON.stringify(segs.map(x=&gt;({L:x.L,fuel:x.fuel,pt:x.pt,w:x.w,y:x.y,B:x.B}))))}catch(e){}
+ PLAN=segs;cmpCalc(M);try{localStorage.setItem(&#x27;gproPlan&#x27;,JSON.stringify(segs.map(x=&gt;({L:x.L,fuel:x.fuel,pt:x.pt,w:x.w,y:x.y,B:x.B}))))}catch(e){}
  if(window.simCalc)simCalc()}
 
 const ro=(a,b,api)=&gt;`&lt;div class=&quot;ro&quot;&gt;&lt;span&gt;${a}&lt;/span&gt;&lt;b&gt;${b}${api?&#x27;&lt;span class=&quot;api&quot;&gt;API&lt;/span&gt;&#x27;:&#x27;&#x27;}&lt;/b&gt;&lt;/div&gt;`;
@@ -2946,21 +3066,58 @@ async function loadAll(mode){const st=$(&#x27;apiS&#x27;);st.textContent=&#x27;�
   const nt=TRACKS.find(x=&gt;x.n===CUR.n);TRK=nt||null;
   DRI=dr;CAR=car;SUP=null;
   if(ty&amp;&amp;ty.suppliers){SUP=ty.suppliers.find(x=&gt;x.id==ty.curSupplierId)||null;if(SUP&amp;&amp;SUP.durability!=null){$(&#x27;dur&#x27;).value=String(SUP.durability);DK=true}}
-  showDri();showCar();showTrk();showSup();
+  showDri();showCar();showTrk();showSup();syncTrk();
   showWx(rs.weather,CUR.laps);if(TK2&amp;&amp;TK2!==CUR.n){$(&#x27;temp&#x27;).value=&#x27;&#x27;;TK2=&#x27;&#x27;}
   renderVars();calc();
   st.textContent=&#x27;Wczytano z API: &#x27;+CUR.n+GA.age(td,sf,tp,rs,dr,car,ty)}
  catch(e){st.textContent=(mode===&#x27;cache&#x27;&amp;&amp;(e.kind===&#x27;nocache&#x27;||e.kind===&#x27;none&#x27;))?&#x27;Brak danych w pamięci – kliknij „Wczytaj z API”.&#x27;:GA.err(e)}}
 $(&#x27;apiL&#x27;).onclick=()=&gt;loadAll(&#x27;&#x27;);$(&#x27;apiLr&#x27;).onclick=()=&gt;loadAll(&#x27;force&#x27;);
 $(&#x27;ctr_&#x27;).oninput=()=&gt;{$(&#x27;ct&#x27;).value=$(&#x27;ctr_&#x27;).value;calc()};$(&#x27;ct&#x27;).addEventListener(&#x27;input&#x27;,()=&gt;{$(&#x27;ctr_&#x27;).value=g(&#x27;ct&#x27;)});
-function setLang(l){LANG=l===&#x27;en&#x27;?&#x27;en&#x27;:&#x27;pl&#x27;;document.documentElement.lang=LANG;document.querySelectorAll(&#x27;[data-t]&#x27;).forEach(e=&gt;e.textContent=T(e.dataset.t));readVars();renderVars();showTrk();showDri();showCar();showSup();if(WXO)showWx(null,CUR&amp;&amp;CUR.laps);calc();if(window.simLang)simLang();trDom()}
+function setLang(l){syncTrk();LANG=l===&#x27;en&#x27;?&#x27;en&#x27;:&#x27;pl&#x27;;document.documentElement.lang=LANG;document.querySelectorAll(&#x27;[data-t]&#x27;).forEach(e=&gt;e.textContent=T(e.dataset.t));readVars();renderVars();showTrk();showDri();showCar();showSup();if(WXO)showWx(null,CUR&amp;&amp;CUR.laps);calc();if(window.simLang)simLang();trDom()}
 addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;e.data.type===&#x27;lang&#x27;)setLang(e.data.lang)});
 document.addEventListener(&#x27;input&#x27;,e=&gt;{const id=e.target.id;if(id===&#x27;temp&#x27;){const tr=wxTr();TK2=gn(&#x27;temp&#x27;)!=null&amp;&amp;tr?tr.n:&#x27;&#x27;}if(id!==&#x27;ctr_&#x27;)calc()});document.addEventListener(&#x27;change&#x27;,calc);
 
 const W=(a,b)=&gt;LANG===&#x27;en&#x27;?b:a;
+function syncTrk(){const f=$(&#x27;wm_trkf&#x27;),i=$(&#x27;wm_trki&#x27;);if(!f||!i)return;if(CUR){f.style.display=&#x27;none&#x27;;i.innerHTML=W(&#x27;Tor: &lt;b&gt;&#x27;+CUR.n+&#x27;&lt;/b&gt; (z API) – okrążeń: &#x27;+CUR.laps,&#x27;Track: &lt;b&gt;&#x27;+CUR.n+&#x27;&lt;/b&gt; (from API) – laps: &#x27;+CUR.laps)}else{f.style.display=&#x27;&#x27;;i.textContent=&#x27;&#x27;}}
 function wxTr(){if(CUR)return CUR;const e=$(&#x27;wm_trk&#x27;);return e?TRACKS.find(x=&gt;x.n===e.value)||null:null}
 function wxQB(){return window.QBX&amp;&amp;wxTr()?window.QBX:null}
-renderVars();setLang(LANG);calc();loadAll(&#x27;cache&#x27;);
+renderVars();setLang(LANG);calc();loadAll(&#x27;cache&#x27;);syncTrk();
+
+// ---- zwijanie modułów + kopiowanie pojedynczego bloku jako obraz ----
+function blockCanvas(el){return new Promise((res,rej)=&gt;{
+ const r=el.getBoundingClientRect(),w=Math.ceil(r.width),h=Math.ceil(r.height),clone=el.cloneNode(true);
+ const sF=el.querySelectorAll(&#x27;input,select,textarea&#x27;),dF=clone.querySelectorAll(&#x27;input,select,textarea&#x27;);
+ sF.forEach((q,i)=&gt;{const d=dF[i];if(!d)return;
+  if(q.tagName===&#x27;SELECT&#x27;){[...d.options].forEach((o,k)=&gt;{if(q.options[k]&amp;&amp;q.options[k].selected)o.setAttribute(&#x27;selected&#x27;,&#x27;selected&#x27;);else o.removeAttribute(&#x27;selected&#x27;)})}
+  else if(q.type===&#x27;checkbox&#x27;||q.type===&#x27;radio&#x27;){if(q.checked)d.setAttribute(&#x27;checked&#x27;,&#x27;checked&#x27;);else d.removeAttribute(&#x27;checked&#x27;)}
+  else d.setAttribute(&#x27;value&#x27;,q.value)});
+ const sA=[el,...el.querySelectorAll(&#x27;*&#x27;)],dA=[clone,...clone.querySelectorAll(&#x27;*&#x27;)];
+ const INH=[&#x27;color&#x27;,&#x27;font-family&#x27;,&#x27;font-size&#x27;,&#x27;font-weight&#x27;,&#x27;font-style&#x27;,&#x27;line-height&#x27;,&#x27;letter-spacing&#x27;,&#x27;text-align&#x27;,&#x27;text-transform&#x27;,&#x27;white-space&#x27;,&#x27;visibility&#x27;],
+  OWN=[&#x27;display&#x27;,&#x27;position&#x27;,&#x27;top&#x27;,&#x27;left&#x27;,&#x27;right&#x27;,&#x27;bottom&#x27;,&#x27;float&#x27;,&#x27;box-sizing&#x27;,&#x27;width&#x27;,&#x27;height&#x27;,&#x27;min-width&#x27;,&#x27;max-width&#x27;,&#x27;min-height&#x27;,&#x27;max-height&#x27;,&#x27;margin-top&#x27;,&#x27;margin-right&#x27;,&#x27;margin-bottom&#x27;,&#x27;margin-left&#x27;,&#x27;padding-top&#x27;,&#x27;padding-right&#x27;,&#x27;padding-bottom&#x27;,&#x27;padding-left&#x27;,&#x27;border-top&#x27;,&#x27;border-right&#x27;,&#x27;border-bottom&#x27;,&#x27;border-left&#x27;,&#x27;border-radius&#x27;,&#x27;border-collapse&#x27;,&#x27;border-spacing&#x27;,&#x27;background-color&#x27;,&#x27;background-image&#x27;,&#x27;text-decoration&#x27;,&#x27;vertical-align&#x27;,&#x27;overflow-x&#x27;,&#x27;overflow-y&#x27;,&#x27;opacity&#x27;,&#x27;flex&#x27;,&#x27;flex-direction&#x27;,&#x27;flex-wrap&#x27;,&#x27;align-items&#x27;,&#x27;justify-content&#x27;,&#x27;align-self&#x27;,&#x27;column-gap&#x27;,&#x27;row-gap&#x27;,&#x27;grid-template-columns&#x27;,&#x27;table-layout&#x27;,&#x27;box-shadow&#x27;,&#x27;text-overflow&#x27;,&#x27;word-break&#x27;];
+ sA.forEach((q,i)=&gt;{const d=dA[i];if(!d)return;const cs=getComputedStyle(q),pc=q===el||!q.parentElement?null:getComputedStyle(q.parentElement);let t=&#x27;&#x27;;
+  if(cs.getPropertyValue(&#x27;display&#x27;)===&#x27;none&#x27;){d.setAttribute(&#x27;style&#x27;,&#x27;display:none&#x27;);return}
+  INH.forEach(n=&gt;{const v=cs.getPropertyValue(n);if(v&amp;&amp;(!pc||pc.getPropertyValue(n)!==v))t+=n+&#x27;:&#x27;+v+&#x27;;&#x27;});
+  OWN.forEach(n=&gt;{const v=cs.getPropertyValue(n);if(v&amp;&amp;v!==&#x27;auto&#x27;&amp;&amp;v!==&#x27;none&#x27;&amp;&amp;v!==&#x27;normal&#x27;)t+=n+&#x27;:&#x27;+v+&#x27;;&#x27;});
+  d.setAttribute(&#x27;style&#x27;,t)});
+ const sC=el.querySelectorAll(&#x27;canvas&#x27;),dC=clone.querySelectorAll(&#x27;canvas&#x27;);
+ sC.forEach((q,i)=&gt;{const im=document.createElement(&#x27;img&#x27;),b=q.getBoundingClientRect();try{im.src=q.toDataURL(&#x27;image/png&#x27;)}catch(e){}im.setAttribute(&#x27;style&#x27;,&#x27;display:block;width:&#x27;+b.width+&#x27;px;height:&#x27;+b.height+&#x27;px&#x27;);dC[i].replaceWith(im)});
+ clone.querySelectorAll(&#x27;.cpb,.fold,script&#x27;).forEach(n=&gt;n.remove());
+ clone.style.cssText+=&#x27;;position:static;margin:0;width:&#x27;+w+&#x27;px;height:&#x27;+h+&#x27;px;box-sizing:border-box&#x27;;
+ const svg=&#x27;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;&#x27;+w+&#x27;&quot; height=&quot;&#x27;+h+&#x27;&quot;&gt;&lt;foreignObject x=&quot;0&quot; y=&quot;0&quot; width=&quot;100%&quot; height=&quot;100%&quot;&gt;&#x27;+new XMLSerializer().serializeToString(clone)+&#x27;&lt;/foreignObject&gt;&lt;/svg&gt;&#x27;;
+ const img=new Image();img.onload=()=&gt;{const k=2,cv=document.createElement(&#x27;canvas&#x27;);cv.width=w*k;cv.height=h*k;const x=cv.getContext(&#x27;2d&#x27;);x.scale(k,k);x.fillStyle=&#x27;#0d1117&#x27;;x.fillRect(0,0,w,h);x.drawImage(img,0,0);res(cv)};img.onerror=()=&gt;rej(new Error(&#x27;render&#x27;));
+ img.src=&#x27;data:image/svg+xml;charset=utf-8,&#x27;+encodeURIComponent(svg)})}
+function copyBlock(card,btn){const old=btn.textContent;btn.textContent=&#x27;…&#x27;;
+ const done=t=&gt;{btn.textContent=t;setTimeout(()=&gt;{btn.textContent=old},2200)};
+ blockCanvas(card).then(cv=&gt;cv.toBlob(async b=&gt;{if(!b){done(&#x27;✕&#x27;);return}
+  try{await navigator.clipboard.write([new ClipboardItem({&#x27;image/png&#x27;:b})]);done(W(&#x27;✓ skopiowano&#x27;,&#x27;✓ copied&#x27;))}
+  catch(e){const a=document.createElement(&#x27;a&#x27;);a.href=URL.createObjectURL(b);a.download=&#x27;race_centre_&#x27;+(card.dataset.fid||&#x27;blok&#x27;)+&#x27;.png&#x27;;a.click();setTimeout(()=&gt;URL.revokeObjectURL(a.href),2000);done(W(&#x27;⬇ pobrano PNG&#x27;,&#x27;⬇ PNG saved&#x27;))}},&#x27;image/png&#x27;)).catch(()=&gt;done(&#x27;✕&#x27;))}
+(function(){const KEY=&#x27;gproRcFold&#x27;;let st={};try{st=JSON.parse(localStorage.getItem(KEY)||&#x27;{}&#x27;)}catch(e){}
+ document.querySelectorAll(&#x27;.lay .card&#x27;).forEach((c,i)=&gt;{c.dataset.fid=(c.closest(&#x27;.side&#x27;)?&#x27;s&#x27;:&#x27;m&#x27;)+i;
+  const cp=document.createElement(&#x27;button&#x27;);cp.type=&#x27;button&#x27;;cp.className=&#x27;cpb&#x27;;cp.textContent=&#x27;📋&#x27;;cp.title=W(&#x27;Kopiuj ten blok jako obraz&#x27;,&#x27;Copy this block as an image&#x27;);cp.onclick=()=&gt;copyBlock(c,cp);c.appendChild(cp);
+  if(!c.closest(&#x27;.main&#x27;))return;
+  const b=document.createElement(&#x27;button&#x27;);b.type=&#x27;button&#x27;;b.className=&#x27;fold&#x27;;b.title=W(&#x27;Zwiń / rozwiń&#x27;,&#x27;Collapse / expand&#x27;);b.textContent=&#x27;▾&#x27;;
+  b.onclick=()=&gt;{const f=c.classList.toggle(&#x27;folded&#x27;);b.textContent=f?&#x27;▸&#x27;:&#x27;▾&#x27;;st[c.dataset.fid]=f?1:0;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+  c.insertBefore(b,c.firstChild);if(st[c.dataset.fid]){c.classList.add(&#x27;folded&#x27;);b.textContent=&#x27;▸&#x27;}})})();
 &lt;/script&gt;
 &lt;script&gt;
 (function(){
@@ -3270,6 +3427,7 @@ function simCalc(){readRV();readSC();persist();renderSug();wxCalc()}
 window.simCalc=simCalc;window.simLang=wxLang;window.simSel=i=&gt;{SELSC=i;simCalc()};window.simAdd=addSC;window.simDel=delSC;
 
 wxLang();
+try{calc()}catch(e){}
 })();
 
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
